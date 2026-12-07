@@ -1,0 +1,132 @@
+name: vulnguard
+
+x-faraday-env: &faraday-env
+  PGSQL_USER: ${PGSQL_USER:-postgres}
+  PGSQL_PASSWD: ${PGSQL_PASSWD:-postgres}
+  PGSQL_HOST: ${PGSQL_HOST:-db}
+  PGSQL_DBNAME: ${PGSQL_DBNAME:-faraday}
+  REDIS_SERVER: ${REDIS_SERVER:-redis}
+  FARADAY_PASSWORD: ${FARADAY_PASSWORD:-vulnguard-admin}
+  FQDN: ${FQDN:-localhost:5986}
+
+x-faraday-volumes: &faraday-volumes
+  - "vg_faraday:/home/faraday/.faraday:rw"
+
+services:
+  db:
+    image: postgres:12.7-alpine
+    restart: always
+    container_name: vulnguard_db
+    environment:
+      - POSTGRES_USER=${PGSQL_USER:-postgres}
+      - POSTGRES_PASSWORD=${PGSQL_PASSWD:-postgres}
+      - POSTGRES_DB=${PGSQL_DBNAME:-faraday}
+    volumes:
+      - "vg_db:/var/lib/postgresql/data:rw"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGSQL_USER:-postgres} -d ${PGSQL_DBNAME:-faraday}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8.4-alpine
+    restart: always
+    container_name: vulnguard_redis
+    volumes:
+      - "vg_redis:/data:rw"
+
+  server:
+    build:
+      context: ../faraday
+    image: vulnguard/faraday:5.25.4
+    restart: always
+    container_name: vulnguard_server
+    entrypoint: "/entrypoint.sh"
+    volumes: *faraday-volumes
+    environment:
+      <<: *faraday-env
+      # 漏洞知识库可选只读数据源配置（仅注入 server，不传递给 worker/beat；默认留空，不影响业务库启动）
+      VULNGUARD_KB_DSN: ${VULNGUARD_KB_DSN:-}
+      VULNGUARD_KB_HOST: ${VULNGUARD_KB_HOST:-}
+      VULNGUARD_KB_PORT: ${VULNGUARD_KB_PORT:-5432}
+      VULNGUARD_KB_DBNAME: ${VULNGUARD_KB_DBNAME:-vulnerability_agent}
+      VULNGUARD_KB_USER: ${VULNGUARD_KB_USER:-}
+      VULNGUARD_KB_PASSWORD: ${VULNGUARD_KB_PASSWORD:-}
+      VULNGUARD_KB_PASSWORD_FILE: ${VULNGUARD_KB_PASSWORD_FILE:-}
+      VULNGUARD_KB_SCHEMA: ${VULNGUARD_KB_SCHEMA:-vuln}
+      VULNGUARD_KB_SSLMODE: ${VULNGUARD_KB_SSLMODE:-}
+      VULNGUARD_KB_CONNECT_TIMEOUT: ${VULNGUARD_KB_CONNECT_TIMEOUT:-5}
+      VULNGUARD_KB_STATEMENT_TIMEOUT_MS: ${VULNGUARD_KB_STATEMENT_TIMEOUT_MS:-15000}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${FARADAY_SERVER_PORT:-5986}:5985"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5985/_api/config"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  worker:
+    image: vulnguard/faraday:5.25.4
+    restart: always
+    container_name: vulnguard_worker
+    command: ["faraday-worker"]
+    volumes: *faraday-volumes
+    environment:
+      <<: *faraday-env
+      # 漏洞知识库 NVD 增量同步写入凭据（仅注入 worker，绝不传递给 server/beat；默认留空）
+      VULNGUARD_KB_WRITE_DSN: ${VULNGUARD_KB_WRITE_DSN:-}
+      VULNGUARD_KB_WRITE_HOST: ${VULNGUARD_KB_WRITE_HOST:-}
+      VULNGUARD_KB_WRITE_PORT: ${VULNGUARD_KB_WRITE_PORT:-5432}
+      VULNGUARD_KB_WRITE_DBNAME: ${VULNGUARD_KB_WRITE_DBNAME:-vulnerability_agent}
+      VULNGUARD_KB_WRITE_USER: ${VULNGUARD_KB_WRITE_USER:-}
+      VULNGUARD_KB_WRITE_PASSWORD: ${VULNGUARD_KB_WRITE_PASSWORD:-}
+      VULNGUARD_KB_WRITE_PASSWORD_FILE: ${VULNGUARD_KB_WRITE_PASSWORD_FILE:-}
+      VULNGUARD_KB_WRITE_SCHEMA: ${VULNGUARD_KB_WRITE_SCHEMA:-vuln}
+      VULNGUARD_KB_WRITE_SSLMODE: ${VULNGUARD_KB_WRITE_SSLMODE:-}
+      VULNGUARD_KB_WRITE_CONNECT_TIMEOUT: ${VULNGUARD_KB_WRITE_CONNECT_TIMEOUT:-10}
+      VULNGUARD_KB_WRITE_STATEMENT_TIMEOUT_MS: ${VULNGUARD_KB_WRITE_STATEMENT_TIMEOUT_MS:-60000}
+      # 可选 NVD 官方 API Key（仅注入 worker，禁止回显与日志打印；推荐使用密码文件）
+      VULNGUARD_NVD_API_KEY: ${VULNGUARD_NVD_API_KEY:-}
+      VULNGUARD_NVD_API_KEY_FILE: ${VULNGUARD_NVD_API_KEY_FILE:-}
+    depends_on:
+      server:
+        condition: service_healthy
+
+  # Celery Beat scheduler. Run exactly one instance; do not scale this service.
+  beat:
+    image: vulnguard/faraday:5.25.4
+    restart: always
+    container_name: vulnguard_beat
+    command: ["faraday-beat"]
+    volumes: *faraday-volumes
+    environment:
+      <<: *faraday-env
+    depends_on:
+      server:
+        condition: service_healthy
+
+  # VulnGuard 简体中文前端。nginx 同时托管静态资源并把 /_api 反代到后端，
+  # 因此浏览器只访问这一个入口，Cookie 会话与 CSRF 保持同源。
+  web:
+    build:
+      context: ../frontend
+    image: vulnguard/web:1.0.0
+    restart: always
+    container_name: vulnguard_web
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${VULNGUARD_WEB_PORT:-8080}:80"
+
+volumes:
+  vg_db:
+  vg_redis:
+  vg_faraday:

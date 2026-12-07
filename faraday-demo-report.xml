@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<netsparker>
+  <target><url>https://192.0.2.10/</url><scantime>0</scantime></target>
+  <vulnerability confirmed="False">
+    <url>https://192.0.2.10/</url>
+    <type>MissingContentSecurityPolicy</type>
+    <title>Demo - Missing Content Security Policy</title>
+    <severity>medium</severity>
+    <certainty>100</certainty>
+    <description>Synthetic example. The sample response has no Content-Security-Policy header.</description>
+    <remedy>Set a Content-Security-Policy appropriate for the application.</remedy>
+    <actionsToTake>Review the application resources. </actionsToTake>
+    <vulnerableparametertype>GET</vulnerableparametertype>
+    <rawrequest>GET / HTTP/1.1</rawrequest>
+    <rawresponse>HTTP/1.1 200 OK</rawresponse>
+  </vulnerability>
+  <vulnerability confirmed="False">
+    <url>https://192.0.2.10/</url>
+    <type>MissingReferrerPolicy</type>
+    <title>Demo - Missing Referrer Policy</title>
+    <severity>low</severity>
+    <certainty>100</certainty>
+    <description>Synthetic example. The sample response has no Referrer-Policy header.</description>
+    <remedy>Choose a Referrer-Policy that meets the application's privacy requirements.</remedy>
+    <actionsToTake>Review referrer handling. </actionsToTake>
+    <vulnerableparametertype>GET</vulnerableparametertype>
+    <rawrequest>GET / HTTP/1.1</rawrequest>
+    <rawresponse>HTTP/1.1 200 OK</rawresponse>
+  </vulnerability>
+</netsparker>

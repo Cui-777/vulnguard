@@ -1,0 +1,4 @@
+target,os,name,desc,severity,confirmed
+192.0.2.10,Linux,SSH 版本信息可被读取,绿盟扫描综述记录了 1 次此类发现。已将目标替换为测试 IP。,low,false
+192.0.2.10,Linux,HTTP 服务返回服务器信息,绿盟扫描综述记录了 5 次此类发现。已将目标替换为测试 IP。,low,false
+192.0.2.10,Linux,TLS 证书可用于识别主机名,绿盟扫描综述记录了 4 次此类发现。已将目标替换为测试 IP。,low,false

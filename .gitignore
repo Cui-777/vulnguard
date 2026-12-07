@@ -1,0 +1,31 @@
+# 本机环境配置、密钥和数据库备份
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.pfx
+*.dump
+*.bak
+
+# 本机知识库配置和历史部署记录
+/deploy/docker-compose.kb.local.yaml
+/deploy/docker-compose.kb.nvd.local.yaml
+/deploy/P0-部署报告.md
+
+# 依赖、缓存和构建产物
+node_modules/
+.npm-cache/
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.tsbuildinfo
+*.log
+/frontend/dist/
+
+# 本地工具文件和汇报产物
+/.codex/
+/.vg-deck-build/
+/output/

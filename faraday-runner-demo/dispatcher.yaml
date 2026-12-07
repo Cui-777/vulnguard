@@ -1,0 +1,18 @@
+server:
+  host: faraday-server
+  ssl: false
+  ssl_cert: ''
+  ssl_ignore: false
+  api_port: 5985
+  websocket_port: 5985
+agent:
+  agent_name: trivy-report-demo
+  description: Imports one existing local Trivy report.
+  executors:
+    trivy_report_import:
+      repo_executor: report_processor.py
+      max_size: 1048576
+      varenvs:
+        REPORTS_PATH: /demo
+        EXECUTOR_CONFIG_REPORT_NAME: scheme_2_many_vulns.json
+        EXECUTOR_CONFIG_TOOL: Trivy_Json

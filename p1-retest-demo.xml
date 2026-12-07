@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<netsparker>
+  <target>
+    <url>https://192.0.2.81/</url>
+    <scantime>0</scantime>
+  </target>
+  <vulnerability confirmed="False">
+    <url>https://192.0.2.81/</url>
+    <type>MissingReferrerPolicy</type>
+    <title>P1-模拟复测（工单 #3）</title>
+    <severity>low</severity>
+    <certainty>100</certainty>
+    <description>用于 p0_ui_test 工单 #3 的复测报告导入与关联验收。目标为测试资产 192.0.2.81:443，内容为合成样本，无实际扫描或复测结果。</description>
+    <remedy>仅用于流程验收。关联工单时，复测结论可选择“待确认”。</remedy>
+    <actionsToTake>核对导入状态、测试资产和工单关联记录。</actionsToTake>
+    <vulnerableparametertype>GET</vulnerableparametertype>
+    <rawrequest>GET / HTTP/1.1</rawrequest>
+    <rawresponse>HTTP/1.1 200 OK</rawresponse>
+  </vulnerability>
+</netsparker>
